@@ -1,0 +1,260 @@
+Debug / BT Command Reference
+============================
+Commands are sent as JSON key-value pairs over UART0 (debug port or HC-06 BT).
+Format: {"KEY":"VALUE"}  or  {"KEY1":"V1","KEY2":"V2",...}
+Numeric values that go through ASCIIHexToNumber must be sent as 8-char hex strings.
+Float values must be the IEEE-754 hex representation of the float (8 hex chars).
+
+Commands are processed by checkBufferForCommands() in logger.c.
+All keys are active during FULL_OPERATION and BT_WAIT states.
+
+--------------------------------------------------------------------
+SYSTEM / DIAGNOSTIC
+--------------------------------------------------------------------
+
+EEPROM_RESET  <value>
+  Clears all EEPROM config flags (registration, server, meter, channel,
+  alarm, modbus) and immediately enters FULL_OPERATION to re-download
+  config from server.
+  Example: {"EEPROM_RESET":"1"}
+
+UTC  <epoch_string>
+  Sets the RTC from an epoch time string, applying the stored UTC offset.
+  Sets ucFlagRTCSynced=1.
+  Example: {"UTC":"1700000000"}
+
+CONFIG_UNIT  <value>
+  Clears server/meter/channel/alarm/modbus config flags without touching
+  registration, triggering a fresh config download on next connect.
+  Example: {"CONFIG_UNIT":"1"}
+
+FILE_INFO  <value>
+  Prints packet counters to debug output:
+    {"SAVE_CNTR":"<write_count>","SENT_CNTR":"<send_count>"}
+  Example: {"FILE_INFO":"1"}
+
+SEND_DATA  <value>  START  <hex>  RECORDS  <hex>
+  Reads logged records from flash and prints them.
+  START and RECORDS are sub-parameters within the same JSON object.
+  START: record index to begin from (8-char hex).
+  RECORDS: number of records to read (8-char hex).
+  Example: {"SEND_DATA":"1","START":"00000000","RECORDS":"0000000A"}
+
+DEBUG  <mode>
+  Sets the debug verbosity level. Does NOT persist across reboot.
+    ALL      - all debug output enabled
+    NETWORK  - modem/network messages only
+    LOGGER   - logger/scan messages only
+    (other)  - debug off
+  Example: {"DEBUG":"ALL"}
+  Example: {"DEBUG":"OFF"}
+
+SIM_ALARM  <value>
+  Simulates an SMS alarm using the current channel 1 value.
+  Sets ucFlagSendSMSAlert=1 (no-op if MOBILE_1 is not configured).
+  SMS is sent immediately: transitions to TRANSMIT state without
+  waiting for next wakeup cycle.
+  Example: {"SIM_ALARM":"1"}
+
+XMIT_NOW  <value>
+  Saves current channel readings to flash and immediately triggers
+  a data transmit session without waiting for the next scheduled
+  wakeup. Works from both BT_WAIT and FULL_OPERATION states.
+  Example: {"XMIT_NOW":"1"}
+
+--------------------------------------------------------------------
+MODEM SPECIAL COMMANDS
+--------------------------------------------------------------------
+
+MODEM_SLP_CMD_PRE  <command_string>
+  AT command sent to modem before sleep. Single quotes (') in the
+  string are converted to double quotes. Saved to EEPROM.
+  Example: {"MODEM_SLP_CMD_PRE":"AT+QSCLK=1"}
+
+MODEM_SLP_CMD_POST  <command_string>
+  AT command sent to modem after wakeup. Same quote conversion applies.
+  Saved to EEPROM.
+  Example: {"MODEM_SLP_CMD_POST":"AT+QSCLK=0"}
+
+--------------------------------------------------------------------
+REGISTRATION / IDENTITY
+--------------------------------------------------------------------
+
+METER_SLNO  <string>
+  Sets the meter serial number. Saved to EEPROM.
+  Example: {"METER_SLNO":"SN123456"}
+
+METER_KEY  <string>
+  Sets the meter authentication key. Saved to EEPROM.
+  Example: {"METER_KEY":"ABCD1234"}
+
+METER_ID  <8-char hex>
+  Sets the meter numeric ID (uint32). Saved to EEPROM.
+  Example: {"METER_ID":"00000001"}
+
+--------------------------------------------------------------------
+SERVER CONFIG
+--------------------------------------------------------------------
+
+HTTP_SERVER_ADD  <string>     HTTP server hostname/IP
+HTTP_SERVER_PATH <string>     HTTP server URL path
+HTTP_SERVER_PORT <string>     HTTP server port (as string)
+HTTP_APP         <string>     HTTP application name
+
+UDP_SERVER       <string>     UDP server hostname/IP
+UDP_PORT         <string>     UDP port (as string)
+
+FTP_SERVER_ADD      <string>  FTP server hostname/IP
+FTP_SERVER_USERNAME <string>  FTP username
+FTP_SERVER_PASSWORD <string>  FTP password
+FTP_SERVER_FILEPATH <string>  FTP remote file path
+FTP_SERVER_PORT     <string>  FTP port (as string)
+
+MQTT_SERVER     <string>      MQTT broker hostname/IP
+MQTT_PORT       <string>      MQTT port (as string)
+MQTT_USERNAME   <string>      MQTT username
+MQTT_PASSWORD   <string>      MQTT password
+MQTT_PUBLISH    <string>      MQTT publish topic
+MQTT_SUBSCRIBE  <string>      MQTT subscribe topic
+
+All server settings are saved to EEPROM together when any server key
+is present in the command.
+Example: {"MQTT_SERVER":"broker.example.com","MQTT_PORT":"1883",
+          "MQTT_USERNAME":"user","MQTT_PASSWORD":"pass",
+          "MQTT_PUBLISH":"realix/data","MQTT_SUBSCRIBE":"realix/cmd"}
+
+--------------------------------------------------------------------
+METER CONFIG
+--------------------------------------------------------------------
+
+MOBILE_1  <string>
+  Alert SMS destination number (international format without leading +).
+  Example: {"MOBILE_1":"919876543210"}
+
+COMM_MODE  <8-char hex>
+  Communication mode byte. Value depends on firmware definition.
+  Example: {"COMM_MODE":"00000001"}
+
+PIPE_DIA  <8-char hex (IEEE-754 float)>
+  Pipe diameter in configured units.
+  Example: {"PIPE_DIA":"41200000"}  (10.0 as float32)
+
+SCANNING_INTERWAL_SEC  <8-char hex>
+  Scan interval in seconds (uint16).
+  Example: {"SCANNING_INTERWAL_SEC":"0000003C"}  (60 seconds)
+
+LOGGING_INTERWAL_MIN  <decimal string>
+  Logging interval in minutes (stored internally as seconds).
+  Example: {"LOGGING_INTERWAL_MIN":"15"}
+
+ACQ_MODE  <8-char hex>
+  Acquisition mode byte.
+  Example: {"ACQ_MODE":"00000001"}
+
+ACQ_TIME  <string>
+  Acquisition time string (format defined by firmware).
+  Example: {"ACQ_TIME":"06:00"}
+
+UTC_OFFSET_MIN  <8-char hex (IEEE-754 float)>
+  UTC offset in minutes (stored as float seconds internally).
+  Example: {"UTC_OFFSET_MIN":"43070000"}  (+330 min = IST)
+
+MAX_TRANSMISSION_TIME_MIN  <8-char hex>
+  Maximum transmission window duration in minutes (uint8).
+  Example: {"MAX_TRANSMISSION_TIME_MIN":"0000000A"}  (10 minutes)
+
+MAX_PACKETS_PER_TRANSMISSION  <8-char hex>
+  Maximum packets sent per transmission session (uint8, capped at 20).
+  Example: {"MAX_PACKETS_PER_TRANSMISSION":"00000005"}
+
+DATA_TRA_TIME_1  <string>    Scheduled data transfer time slot 1
+DATA_TRA_TIME_2  <string>    Scheduled data transfer time slot 2
+DATA_TRA_TIME_3  <string>    Scheduled data transfer time slot 3
+DATA_TRA_TIME_4  <string>    Scheduled data transfer time slot 4
+DATA_TRA_TIME_5  <string>    Scheduled data transfer time slot 5
+  Example: {"DATA_TRA_TIME_1":"06:00","DATA_TRA_TIME_2":"18:00"}
+
+USE_TLS  <8-char hex>
+  Enable TLS/SSL for HTTPS/MQTTS (1=enabled, 0=disabled).
+  Example: {"USE_TLS":"00000001"}
+
+TX_FREQ_MIN  <decimal string>
+  Transmission frequency in minutes (sets TX_SCHEDULE_MODE_FREQ mode).
+  Example: {"TX_FREQ_MIN":"60"}
+
+--------------------------------------------------------------------
+CHANNEL CONFIG  (N = 1..8)
+--------------------------------------------------------------------
+
+NO_OF_CHANNELS  <8-char hex>
+  Sets number of active channels (resets packet counters if changed).
+  Example: {"NO_OF_CHANNELS":"00000002"}
+
+CHN_SENSOR  <string>    Sensor name/identifier for channel N
+CHN_TYPE    <string>    Sensor type for channel N
+CHN_MODE    <string>    Sensor mode for channel N
+CHN_MUL     <8-char hex (IEEE-754 float)>   Multiplication factor
+CHN_OFFSET  <8-char hex (IEEE-754 float)>   Offset
+CHN_VAL_MAX <8-char hex (IEEE-754 float)>   Maximum configured value
+
+Each channel group is saved to EEPROM independently.
+Example: {"CH1_SENSOR":"PRESSURE","CH1_TYPE":"4-20mA",
+          "CH1_MODE":"LINEAR","CH1_MUL":"3F800000",
+          "CH1_OFFSET":"00000000","CH1_VAL_MAX":"42C80000"}
+
+--------------------------------------------------------------------
+ALARM CONFIG  (N = 1..8)
+--------------------------------------------------------------------
+
+NO_OF_ALARMS  <8-char hex>
+  Sets the number of active alarms.
+  Example: {"NO_OF_ALARMS":"00000002"}
+
+ALN_TYPE    <string>    Alarm type string
+ALN_CH_ID   <8-char hex>                    Channel ID for this alarm (uint8)
+ALN_VAL1    <8-char hex (IEEE-754 float)>   Alarm threshold value 1
+ALN_VAL2    <8-char hex (IEEE-754 float)>   Alarm threshold value 2
+ALN_HYS     <8-char hex (IEEE-754 float)>   Hysteresis value
+ALN_PER_VAL <8-char hex>                    Persistence trigger count (uint8)
+ALN_PER_OF  <8-char hex>                    Persistence off count (uint8)
+
+Each alarm group is saved to EEPROM independently.
+Example: {"AL1_TYPE":"HIGH","AL1_CH_ID":"00000001",
+          "AL1_VAL1":"43480000","AL1_HYS":"3F800000",
+          "AL1_PER_VAL":"00000003","AL1_PER_OF":"00000002"}
+
+--------------------------------------------------------------------
+MODBUS CONFIG  (N = 1..3)
+--------------------------------------------------------------------
+
+NO_OF_MODBUS_CONFIG  <8-char hex>
+  Sets number of active Modbus configurations.
+  Example: {"NO_OF_MODBUS_CONFIG":"00000002"}
+
+SLAVE_ID_N      <8-char hex>   Modbus slave ID (uint8)
+FUNCTION_CODE_N <8-char hex>   Modbus function code (uint8)
+DATA_TYPE_N     <8-char hex>   Data type (uint8)
+DATA_FORMAT_N   <8-char hex>   Data format (uint8)
+BAUDRATE_N      <8-char hex>   Baud rate code (uint8)
+DATABITS_N      <8-char hex>   Data bits (uint8)
+STOP_BITS_N     <8-char hex>   Stop bits (uint8)
+PARITY_N        <8-char hex>   Parity (uint8)
+REG_ADDRESS_N   <8-char hex>   Register address (uint16)
+TIMEOUT_N       <8-char hex>   Response timeout in ms (uint16)
+
+Each Modbus group is saved to EEPROM independently.
+Example: {"SLAVE_ID_1":"00000001","FUNCTION_CODE_1":"00000003",
+          "REG_ADDRESS_1":"00000064","BAUDRATE_1":"00000003",
+          "TIMEOUT_1":"000001F4"}
+
+--------------------------------------------------------------------
+NOTES
+--------------------------------------------------------------------
+- Multiple keys may be combined in a single JSON object.
+- The buffer is cleared after processing (unless called with
+  ucClearBuffer=BUFFER_CLEAR_NONE internally).
+- Commands received via UART0 (debug/BT port) and via UART2 (modem)
+  share the same parser.
+- ASCIIHexToNumber decodes 8-char hex strings: integers are taken as
+  uint32/uint16/uint8 from the low bytes; floats are decoded as
+  IEEE-754 single precision.

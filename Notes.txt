@@ -1,0 +1,17 @@
+1. making pins output and low is less power than making it unsued
+2. making analog pins as input is less power
+3. making crystal pins input or undefied did not help
+4. adc PINS HAS TO BE LOOKED CAREFULLY, MAKE REQUIRED PINS AS NOT USED AND REMAINING AS OUTPUT AND LOW
+5. RS485 SECION TAKING 10uA, needs to be checked
+6. AFter 12c module initizlised the current dropped by 10uA
+
+
+//notes
+SensorCurretn 0.33mA
+Sensor settling time 1ms
+
+18bit mode A2D convertion takes 256ms for 10 samples and avg them
+16bit mode A2D convertion takes 67ms for 10 samples and avg them
+14bit mode A2D convertion takes 17ms for 10 samples and avg them
+12bit mode A2D convertion takes 4ms for 10 samples and avg them
+

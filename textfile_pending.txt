@@ -1,0 +1,9 @@
+- bluetooth not able to receive more than 1024bytes of data
+- when modem is shutting down sert state to AT
+
+
+//COMPONENT CHANGES
+R20 - Oe
+R29-1M
+R31-1M
+R46-100E

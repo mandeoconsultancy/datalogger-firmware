@@ -1,0 +1,82 @@
+────────────────────────────────────────────────────────────────────────────────
+1. DEVICE ACTIONS  (immediate effect, no config EEPROM write)
+────────────────────────────────────────────────────────────────────────────────
+
+FACTORY_RESET
+  Resets all EEPROM config to factory defaults and re-initialises the device.
+  Response: {"FACTORY_RESET":"OK"}
+  Example:
+    Send:    {"FACTORY_RESET":"1"}
+    Receive: {"FACTORY_RESET":"OK"}
+
+EEPROM_RESET
+  Clears all config-downloaded flags (server / meter / channel / alarm / modbus)
+  and immediately starts a full GPRS config download session.
+  Response: none (device transitions directly to FULL_OPERATION)
+  Example:
+    Send: {"EEPROM_RESET":"1"}
+
+CONFIG_UNIT
+  Clears server / meter / channel / alarm / modbus downloaded flags only.
+  Triggers a re-download on the next TRANSMIT session.
+  Response: none
+  Example:
+    Send: {"CONFIG_UNIT":"1"}
+
+UTC:"<epoch>"
+  Sets the RTC from a Unix epoch timestamp (decimal string, max 15 chars).
+  Response: none
+  Example:
+    Send: {"UTC":"1700000000"}
+
+
+────────────────────────────────────────────────────────────────────────────────
+2. TLS CERTIFICATE PROVISIONING
+────────────────────────────────────────────────────────────────────────────────
+
+  FTP download  (configure FTP server, then trigger download)
+  ─────────────────────────────────────────────────────────────────────
+  Each field is saved to EEPROM immediately and acknowledged independently.
+
+  CERT_FTP_SERVER:"<string>"   — FTP server address  max 49 chars
+    Response: {"CERT_FTP_SERVER":"OK"}
+
+  CERT_FTP_PORT:"<string>"     — FTP port number     max 5 chars
+    Response: {"CERT_FTP_PORT":"OK"}
+
+  CERT_FTP_USER:"<string>"     — FTP username        max 29 chars
+    Response: {"CERT_FTP_USER":"OK"}
+
+  CERT_FTP_PASS:"<string>"     — FTP password        max 29 chars
+    Response: {"CERT_FTP_PASS":"OK"}
+
+  CERT_FTP_PATH:"<string>"     — remote file path    max 53 chars
+    Response: {"CERT_FTP_PATH":"OK"}
+
+  CERT_FTP_DOWNLOAD:"1"
+    Triggers download (sets ucFlagDownloadCert=1; download occurs on next
+    modem session).
+    Response: {"CERT_FTP_DOWNLOAD":"PENDING"}
+
+  Example:
+    Send:    {"CERT_FTP_SERVER":"ftp.example.com"}
+    Receive: {"CERT_FTP_SERVER":"OK"}
+    Send:    {"CERT_FTP_PORT":"21","CERT_FTP_USER":"certuser","CERT_FTP_PASS":"s3cr3t",
+              "CERT_FTP_PATH":"/certs/server.pem"}
+    (each field acknowledged separately — do not combine into one object)
+    Send:    {"CERT_FTP_DOWNLOAD":"1"}
+    Receive: {"CERT_FTP_DOWNLOAD":"PENDING"}
+
+
+────────────────────────────────────────────────────────────────────────────────
+NOTES
+────────────────────────────────────────────────────────────────────────────────
+
+Buffer limits:
+  Keep each JSON command object well under 500 bytes for safe operation.
+
+Saving behaviour:
+  Partial updates are safe — the full struct is read first, only received
+  fields are overwritten, and then the whole struct is written back.
+
+================================================================================

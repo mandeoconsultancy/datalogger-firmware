@@ -1,0 +1,18 @@
+# CS+ IDE backup files (random-named temporaries)
+*.mtbk
+
+# CS+ per-user workspace settings (machine/user-specific)
+*.mtud
+
+# CS+ debug register file
+*.dr
+
+# Intermediate build artifacts (keep .hex release binaries)
+DefaultBuild/*.rel
+DefaultBuild/*.lmf
+DefaultBuild/*.map
+DefaultBuild/*.sym
+
+# Windows folder settings
+desktop.ini
+Desktop.ini

@@ -1,0 +1,237 @@
+#ifndef __MODEM_H_
+#define __MODEM_H_
+
+#include "global.h"
+#include "uart.h"
+
+#include "r_cg_macrodriver.h"
+#include "r_cg_cgc.h"
+
+
+
+#define MODEM_RESPONSE_NULL		0
+#define MODEM_RESPONSE_TIMEOUT		1
+#define MODEM_RESPONSE_RESP1		2
+#define MODEM_RESPONSE_RESP2		3
+#define MODEM_RESPONSE_RESP3		4
+
+#define MODEM_RETRY_VALID_RESP_NONE	0
+#define MODEM_RETRY_VALID_RESP_1	1
+#define MODEM_RETRY_VALID_RESP_2	2
+#define MODEM_RETRY_VALID_RESP_3	3
+
+#define MODEM_STATE_RESET 			0
+#define MODEM_STATE_WAIT_BEFORE_NEXT_RESET	1
+#define MODEM_STATE_CHECK_MODEM 		2
+#define MODEM_STATE_GET_IMIE 			3
+#define MODEM_STATE_SETUP_TIME_SYNC		4
+#define MODEM_STATE_ENABLE_ERROR_MODE   	5
+#define MODEM_STATE_CHECK_SIM 			6
+#define MODEM_STATE_MODEM_COMMAND_PRE		7
+#define MODEM_STATE_CHECK_CONNECTION 		8
+#define MODEM_STATE_SIGNAL_STRENGTH		9
+#define MODEM_STATE_GET_TIME			10
+#define MODEM_STATE_MODEM_COMMAND_POST		11
+#define MODEM_STATE_START_IP_STACK		23
+#define MODEM_STATE_STOP_IP_STACK		24
+#define MODEM_STATE_SET_MODEM_APN_USN_PWD	25
+#define MODEM_STATE_GET_LOCAL_IP_ADD		26
+#define MODEM_STATE_START_MODEM_BEARER		27
+#define MODEM_STATE_STOP_MODEM_BEARER		28
+#define MODEM_STATE_CHECK_CONN_STATUS		29
+#define MODEM_STATE_SET_IP_MODE			30
+#define MODEM_STATE_EXTABLISH_CONNECTION_CLIENT	31
+#define MODEM_STATE_ENTER_DATA_MODE_CLIENT	32
+#define MODEM_STATE_TRANSFER_DATA_CLIENT	33
+#define MODEM_STATE_EXIT_DATA_MODE_CLIENT	34
+#define MODEM_STATE_CLOSE_CONNECTION_CLIENT	35
+#define MODEM_STATE_IDLE_CON_OPEN		36
+#define MODEM_STATE_IDLE_CON_CLOSE		37
+
+#define MODEM_STATE_IDLE 					36
+
+
+#define MODEM_STATE_ENABLE_SMS_RECP 				12
+#define MODEM_STATE_ENABLE_SMS_RECP_EXT 			13
+#define MODEM_STATE_CON_PARA_HTTP_SERVER_CONTEXT_ID		14
+#define MODEM_STATE_CON_PARA_HTTP_SERVER_RESPONSE_HEADER	15
+
+#define MODEM_STATE_ACTIVATE_CONTEXT		16
+
+#define MODEM_STATE_SIGNAL_STRENGTH_POST	17
+#define MODEM_STATE_SETUP_URL			18
+#define MODEM_STATE_CONNECT_TO_URL		19
+#define MODEM_STATE_SETUP_POST			20
+#define MODEM_STATE_POST_DATA			21
+#define MODEM_STATE_READ_RESPONSE		22
+
+#define MODEM_MS_WAIT_BEFORE_RESET		30000
+
+#define MODEM_STATE_GET_TOWER_ID    140
+#define MODEM_STATE_GPS_ENABLE      141
+#define MODEM_STATE_GPS_GET_LOC     142
+#define MODEM_STATE_GPS_DISABLE     143
+#define MODEM_STATE_LOCATION_POST   144
+#define MODEM_STATE_GPS_CFG_PORT    145
+
+#define MODEM_STATE_SMS_RESET			149
+#define MODEM_STATE_SMS_CHECK_REG		148
+#define MODEM_STATE_SMS_ENABLE_ERR		147
+#define MODEM_STATE_SMS_SET_TEXT_MODE		150
+#define MODEM_STATE_SMS_SEND_NUMBER		151
+#define MODEM_STATE_SMS_SEND_TEXT		152
+
+
+
+//MQTT states
+#define MODEM_STATE_MQTT_CHECK_CONN		100
+#define MODEM_STATE_SIGNAL_STRENGTH_REP		101
+#define MODEM_STATE_MQTT_OPEN_CONN		102
+#define MODEM_STATE_MQTT_CONNECT		103
+#define MODEM_STATE_MQTT_SUB_TOPIC		104
+
+#define MODEM_STATE_MQTT_PUB_TOPIC_SETUP	105
+#define MODEM_STATE_MQTT_PUB_TOPIC_TRANSMIT	106
+
+#define MODEM_STATE_MQTT_CONN_CLOSE		107
+#define MODEM_STATE_MQTT_CONN_IDLE		108
+
+
+#define MODEM_STATE_MQTT_IDLE_CON_OPEN		109
+#define MODEM_STATE_MQTT_IDLE_CON_CLOSE		110
+
+// HTTPS SSL config states (run when meter.PARA.ucUseTLS==1, before HTTP URL setup)
+#define MODEM_STATE_HTTPS_SSL_CFG_CTX		111
+#define MODEM_STATE_HTTPS_SSL_CFG_VER		112
+#define MODEM_STATE_HTTPS_SSL_CFG_CIPHER	113
+#define MODEM_STATE_HTTPS_SSL_CFG_SECLEVEL	114
+
+// MQTTS SSL config states (run when meter.PARA.ucUseTLS==1, before MQTT open)
+#define MODEM_STATE_MQTTS_SSL_CFG_BIND		115
+#define MODEM_STATE_MQTTS_SSL_CFG_VER		116
+#define MODEM_STATE_MQTTS_SSL_CFG_CIPHER	117
+#define MODEM_STATE_MQTTS_SSL_CFG_SECLEVEL	118
+
+// Deactivate PDP context before reconfiguring APN (runs before MODEM_COMMAND_POST)
+#define MODEM_STATE_DEACTIVATE_CONTEXT		119
+
+// Force MQTT protocol version 3.1.1 on the EC21 (default is 3.1) before QMTOPEN
+#define MODEM_STATE_MQTT_CFG_VERSION		120
+
+#define MODEM_STATE_MQTT_POST_PUB_DISC		121
+#define MODEM_STATE_MQTT_POST_PUB_CLOSE		122
+
+// Certificate check / upload states (HTTPS path)
+#define MODEM_STATE_HTTPS_CERT_CHECK        123
+#define MODEM_STATE_HTTPS_CERT_UPLOAD_CMD   124
+#define MODEM_STATE_HTTPS_CERT_UPLOAD_DATA  125
+#define MODEM_STATE_HTTPS_CERT_CFG_CACERT   126
+// Certificate check / upload states (MQTTS path)
+#define MODEM_STATE_MQTTS_CERT_CHECK        127
+#define MODEM_STATE_MQTTS_CERT_UPLOAD_CMD   128
+#define MODEM_STATE_MQTTS_CERT_UPLOAD_DATA  129
+#define MODEM_STATE_MQTTS_CERT_CFG_CACERT   130
+// FTP certificate download states (Method 2, triggered by ucFlagDownloadCert)
+#define MODEM_STATE_CERT_FTP_CFG_ACCOUNT    131
+#define MODEM_STATE_CERT_FTP_CFG_FILETYPE   132
+#define MODEM_STATE_CERT_FTP_CFG_TRANSMODE  133
+#define MODEM_STATE_CERT_FTP_CFG_CONTEXTID  134
+#define MODEM_STATE_CERT_FTP_OPEN           135
+#define MODEM_STATE_CERT_FTP_GET            136
+#define MODEM_STATE_CERT_FTP_CLOSE          137
+
+#define MODEM_STATE_HTTPS_CERT_DELETE       138
+#define MODEM_STATE_MQTTS_CERT_DELETE       139
+
+//FTP states
+#define MODEM_STATE_FTP_SET_USN_PWD		200
+#define MODEM_STATE_FTP_SET_FILE_TYPE		201
+#define MODEM_STATE_FTP_SET_TRANS_MODE		202
+#define MODEM_STATE_FTP_SET_CONTEXT		205
+#define MODEM_STATE_FTP_CONNECT			203
+#define MODEM_STATE_FTP_CONN_STATUS		204
+#define MODEM_STATE_FTP_SET_FILE_PATH		206
+#define MODEM_STATE_FTP_SETUP_TRANSMISSION	207
+#define MODEM_STATE_FTP_TRANSMIT_DATA		208
+#define MODEM_STATE_FTP_IDLE			209
+#define MODEM_STATE_FTP_CLOSE			210
+
+#define DATA_TRANSFER_MODE_TCPIP 
+
+
+#define NO_OF_RETRY_1		1
+#define NO_OF_RETRY_2		2
+#define NO_OF_RETRY_3		3
+#define NO_OF_RETRY_4		4
+#define NO_OF_RETRY_5		5
+#define NO_OF_RETRY_6		6
+#define NO_OF_RETRY_7		7
+#define NO_OF_RETRY_8		8
+#define NO_OF_RETRY_9		9
+#define NO_OF_RETRY_10		10
+#define NO_OF_RETRY_30		30
+
+
+
+typedef struct
+{
+	UINT8 ucState;
+	UINT8 ucStateMax;
+	
+	UINT8 ucNetworkStatus;
+	UINT8 ucSignalStrength;
+	
+	UINT8 ucSIMStatus;
+	UINT8 ucGPRSConStatus;
+	
+	UINT8 ucDataTransferSuccess;
+	UINT8 ucTimerNonComm;
+	
+	UINT8 ucErrorRespCntr;
+	UINT8 ucIMEINumber[19];
+	
+	UINT8 ucIPAddress[15];
+	
+}MODEM;
+extern MODEM modem;
+
+void gprsTranferDataToServer4G(UINT8* pucSMSStart,
+UINT8 ucTranserMode,
+UINT8* pucServerAddress,
+UINT8* pucServerPath,
+UINT8* pucServerApplication,
+UINT8* pucServerPort,
+UINT16 ulPendingFiles,
+UINT8* pucMQTTServer,
+UINT8* pucMQTTPort,
+UINT8* pucMQTTUsername,
+UINT8* pucMQTTPassword,
+UINT8* pucMQTTTopicSub,
+UINT8* pucMQTTTopicPub,
+UINT8* pucFTPServerAddress,
+UINT8* pucFTPServerUsername,
+UINT8* pucFTPServerPassword,
+UINT8* pucFTPServerPath,
+UINT8* pucFTPServerPort,
+UINT8* pucData);
+
+UINT8 processModemCmd(
+UINT8* pucStatus,	
+UINT16 uiTimeOut,UINT16 uiTimoutAfterResp, UINT8* pucCommand, 	UINT8* pucResp1,UINT8* pucResp2,	UINT8* pucResp3,UINT8 ucNoOfRetry,	UINT8 ucRetryOnValidResponse, 	UINT16* uiRespLoc,	UINT8* pucCmdDesc,UINT8* pucResp1Desc,UINT8* pucResp2Desc,UINT8* pucResp3Desc, 	UINT8 ucDontClearBuffer);
+
+UINT8 resetModem(void);
+void sendSMSAlert(void);
+void fetchAndSaveIMEI(void);
+
+UINT8 GPRSSendChar(unsigned char ucData);
+UINT8 GPRSSendStr(unsigned char const *ucStr);
+UINT8 clearGPRSRecBuffer(void);
+
+
+UINT8 displayGPRSRecBuffer(void);
+UINT8 displayGPRSRecBufferTillCount(void);
+
+
+
+
+#endif
